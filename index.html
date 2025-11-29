@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nav Land – Oppsummering 2025</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #000;
+    font-family: 'Inter', sans-serif;
+  }
+
+  canvas {
+    width: 100%;
+    height: 100vh;
+    display: block;
+  }
+
+  #welcome-text {
+    position: fixed;
+    top: 50%;
+    left: 40%; /* FLYTTET LITT TIL VENSTRE */
+    transform: translate(-50%, -50%);
+    text-align: center;
+    z-index: 9999;
+    pointer-events: none;
+    line-height: 1.6;
+    animation: floatText 8s ease-in-out infinite;
+  }
+
+  #welcome-text span {
+    display: block;
+    background: linear-gradient(90deg, #00ffff, #ff00ff, #ff8c00, #00ff7f, #00ffff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 25px rgba(255, 255, 255, 0.3);
+    animation: colorShift 8s linear infinite, glowPulse 4s ease-in-out infinite;
+  }
+
+  #welcome-text span:first-child {
+    font-size: 2.7em;
+    font-weight: 700;
+  }
+  #welcome-text span {
+    font-size: 1.4em;
+    opacity: 0.9;
+  }
+
+  @keyframes colorShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  @keyframes glowPulse {
+    0%, 100% {
+      filter: drop-shadow(0 0 8px #00ffff) drop-shadow(0 0 18px #ff00ff);
+    }
+    50% {
+      filter: drop-shadow(0 0 3px #ff00ff) drop-shadow(0 0 10px #00ffff);
+    }
+  }
+
+  @keyframes floatText {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -52%) scale(1.04); }
+  }
+</style>
+</head>
+<body>
+
+<div id="welcome-text">
+  <span>Aktiviteter og resultater 2025</span>
+  <span>Mer enn 2 000 vedtak</span>
+  <span>20 millioner i sosialhjelp utbetalt</span>
+  <span>849 brukere registrert i Modia</span>
+  <span>170 brukere under sykefravær</span>
+  <span>360 brukere med AAP</span>
+  <span>Flere hundre samtaler – digitale og fysiske</span>
+  <span>Blant de beste i Gjøvikregionen</span>
+  <span>Sykefravær under 5 %</span>
+  <span>To lokasjoner – én tjeneste</span>
+  <span>Daglig bemannet vakttelefon</span>
+  <span>Månedlige fysiske samlinger</span>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.162.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+let scene, camera, renderer, composer, mainGroup, clock, controls;
+
+function init() {
+  clock = new THREE.Clock();
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 50000);
+  camera.position.set(0, 5, 14);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.enablePan = true;
+  controls.minDistance = 5;
+  controls.maxDistance = 30;
+
+  const renderScene = new RenderPass(scene, camera);
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.8, 0.6, 0.8);
+  composer = new EffectComposer(renderer);
+  composer.addPass(renderScene);
+  composer.addPass(bloomPass);
+
+  mainGroup = new THREE.Group();
+
+  /* Flytt kula til høyre */
+  mainGroup.position.x = 7; /* Juster dette for enda mere avstand */
+
+  mainGroup.add(createSpiralSphere(5, 20000));
+  mainGroup.add(createOrbitRings(7.5, 6, 0.6));
+  scene.add(mainGroup);
+  scene.add(createStarfield(8000, 50000));
+
+  window.addEventListener('resize', onWindowResize);
+  animate();
+}
+
+function createSpiralSphere(radius, particleCount) {
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(particleCount * 3);
+  for (let i = 0; i < particleCount; i++) {
+    const i3 = i * 3;
+    const phi = Math.acos(-1 + (2 * i) / particleCount);
+    const theta = Math.sqrt(particleCount * Math.PI) * phi;
+    positions[i3] = radius * Math.cos(theta) * Math.sin(phi);
+    positions[i3 + 1] = radius * Math.sin(theta) * Math.sin(phi);
+    positions[i3 + 2] = radius * Math.cos(phi);
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({ color: 0x00ffff, size: 0.03 });
+  return new THREE.Points(geometry, material);
+}
+
+function createOrbitRings(radius, count, thickness) {
+  const group = new THREE.Group();
+  for (let i = 0; i < count; i++) {
+    const particleCount = 3000;
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(particleCount * 3);
+    for (let j = 0; j < particleCount; j++) {
+      const j3 = j * 3;
+      const angle = (j / particleCount) * Math.PI * 2;
+      const radiusVariation = radius + (Math.random() - 0.5) * thickness;
+      positions[j3] = Math.cos(angle) * radiusVariation;
+      positions[j3 + 1] = (Math.random() - 0.5) * (thickness * 0.5);
+      positions[j3 + 2] = Math.sin(angle) * radiusVariation;
+    }
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const material = new THREE.PointsMaterial({ color: 0xff00ff, size: 0.02 });
+    const ring = new THREE.Points(geometry, material);
+    ring.rotation.x = Math.random() * Math.PI;
+    ring.rotation.y = Math.random() * Math.PI;
+    group.add(ring);
+  }
+  return group;
+}
+
+function createStarfield(count, spread) {
+  const geometry = new THREE.BufferGeometry();
+  const positions = [];
+  for (let i = 0; i < count; i++) {
+    positions.push((Math.random() - 0.5) * spread, (Math.random() - 0.5) * spread, (Math.random() - 0.5) * spread);
+  }
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({ color: 0xffffff, size: 0.5 });
+  return new THREE.Points(geometry, material);
+}
+
+function onWindowResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  mainGroup.rotation.y += 0.001;
+  controls.update();
+  composer.render();
+}
+
+init();
+</script>
+</body>
+</html>
